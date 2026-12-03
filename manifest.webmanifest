@@ -1,0 +1,16 @@
+{
+  "name": "Imagochi",
+  "short_name": "Imagochi",
+  "description": "A pocket-sized pixel house game. Cook, clean, help the kids and slip out to the garden.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e4e6ea",
+  "theme_color": "#b7a6e8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
