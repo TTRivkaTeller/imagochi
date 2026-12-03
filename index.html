@@ -94,13 +94,6 @@ canvas{width:100%;aspect-ratio:4/3;display:block;image-rendering:pixelated;image
 body{margin:0;min-height:100vh;background-color:#e4e6ea;background-image:radial-gradient(ellipse 80% 70% at 50% 38%,#f6f7f9 0%,#e9ebee 55%,#d3d6db 100%);background-attachment:fixed}
 img{max-width:100%}
 .logo .mark{width:18px;height:18px;vertical-align:-4px;margin-right:8px;border-radius:5px}
-.installbar{max-width:640px;margin:0 auto 30px;display:flex;flex-direction:column;align-items:center;gap:12px}
-.installbtn{display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:#4b4560;border:0;border-radius:999px;padding:9px 22px 9px 10px;cursor:pointer;box-shadow:0 4px 0 #2c2740,0 14px 22px rgba(40,44,60,.28)}
-.installbtn img{border-radius:7px;display:block}
-.installbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #2c2740,0 8px 14px rgba(40,44,60,.25)}
-.installbtn:focus-visible{outline:3px solid #6f58c9;outline-offset:3px}
-.installbar .tip{max-width:420px;text-align:center}
-.tip{background:var(--key);color:var(--key-fg);border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.4;box-shadow:0 3px 0 var(--key-lo);cursor:pointer}
 .device{margin-top:10px;margin-bottom:24px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 0 var(--shell-lo),0 18px 28px rgba(30,20,60,.22),0 54px 70px -26px rgba(40,44,60,.45)}
 </style>
 </head>
@@ -144,7 +137,6 @@ img{max-width:100%}
     <button class="ctl" id="mess">Make a mess</button>
   </div>
 </main>
-<div class="installbar"><button class="installbtn" id="install" hidden><img src="icon.svg" alt="" width="24" height="24">Install on your device</button><div class="tip" id="iosTip" hidden></div></div>
 
 <script>
 (()=>{
@@ -1423,28 +1415,8 @@ requestAnimationFrame(frame);
 </script>
 
 <script>
-/* Install button and offline support */
-(function(){
-  if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
-  var btn=document.getElementById('install'),tip=document.getElementById('iosTip'),dp=null;
-  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-  if(standalone)return;
-  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;btn.hidden=false});
-  window.addEventListener('appinstalled',function(){btn.hidden=true;tip.hidden=true;dp=null});
-  var android=/android/i.test(navigator.userAgent);
-  if(ios)btn.hidden=false;
-  else if(android)setTimeout(function(){if(!dp)btn.hidden=false},2500);
-  function showTip(){
-    tip.textContent=ios?'To install on iPhone or iPad: tap the Share button in Safari, then choose \u201cAdd to Home Screen\u201d. (Tap here to close.)':'To install: open your browser menu and choose \u201cInstall app\u201d or \u201cAdd to Home screen\u201d. (Tap here to close.)';
-    tip.hidden=!tip.hidden;
-  }
-  btn.addEventListener('click',function(){
-    if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;btn.hidden=true},function(){})}
-    else showTip();
-  });
-  tip.addEventListener('click',function(){tip.hidden=true});
-})();
+/* Offline support: lets the browser install and run the game without a connection */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 </body>
 </html>

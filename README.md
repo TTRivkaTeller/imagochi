@@ -17,4 +17,4 @@ then visit http://localhost:8000
 - Everything is in `index.html`: the game, the art (drawn in code), the music and sound effects (synthesised in the browser). The only outside files are Google Fonts.
 - Sound is off until you press the Sound button.
 - Your level and XP are saved in your browser (localStorage).
-- It can be installed like an app. On Android and desktop Chrome or Edge, press **Install app** (it appears when the browser allows it). On iPhone or iPad, use Safari's Share button, then **Add to Home Screen**. Once opened, it also works offline.
+- It can be installed like an app from your browser (Chrome or Edge: the install icon in the address bar or Install app in the menu; iPhone: Share, then Add to Home Screen). Once opened, it also works offline.
