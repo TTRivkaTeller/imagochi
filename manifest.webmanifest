@@ -2,7 +2,6 @@
   "name": "Imagochi",
   "short_name": "Imagochi",
   "description": "A pocket-sized pixel house game. Cook, clean, help the kids and slip out to the garden.",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
