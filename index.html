@@ -933,23 +933,32 @@ function cancelTask(){
   say(name?'Okay, stopping '+LABEL[name].toLowerCase()+'.':'Queue cleared.');
   idleT=-8;snd('beep');refresh();
 }
-/* Going through the door drops whatever she was doing on this side; it waits here for when she comes back. */
+/* Trips through the door are queued like any other job. */
 function travel(){
-  if(cur&&(cur.name==='goout'||cur.name==='goin'))return;
-  const was=abortTask();
-  idleT=0;
-  enqueue(scene==='in'?'goout':'goin');
-  if(was)say('Leaving '+LABEL[was].toLowerCase()+' for later.');
+  const t=(sceneLater()==='in')?'goout':'goin';
+  if(cur&&(cur.name==='goout'||cur.name==='goin')&&!queue.length)return;
+  if(queue.includes(t)){say('That trip is already on her list.');return}
+  enqueue(t);
+}
+/* Where she will be once the current job and everything queued has run. */
+function sceneLater(){
+  let s=scene;
+  if(cur&&cur.name==='goout')s='out';else if(cur&&cur.name==='goin')s='in';
+  queue.forEach(function(n){if(n==='goout')s='out';else if(n==='goin')s='in'});
+  return s;
 }
 function enqueue(name){
   if(cur&&cur.name===name||queue.includes(name))return;
-  if(SC[name]!==scene){say(scene==='in'?'Send her out to the garden first.':'She needs to go back inside first.');return}
+  const later=sceneLater();
+  if(SC[name]!==later){say(later==='out'?(scene==='out'?'She needs to go back inside first.':'She will be out in the garden by then.'):(scene==='in'?'Send her out to the garden first.':'She will be back inside by then.'));return}
   if(name==='cook'&&st.meal!=='none'){say('Dinner is already on the table.');return}
   if(!needs[name]()&&name!=='rest'&&name!=='cook'){say('That one is already tidy. Try "Make a mess".');return}
   queue.push(name);refresh();
 }
 function startNext(){
-  const name=queue.shift();if(!name){cur=null;return}
+  let name=queue.shift();
+  while(name&&SC[name]!==scene)name=queue.shift();
+  if(!name){cur=null;return}
   cur={name,steps:TASKS[name]()};stepI=0;stepT=0;wp=null;beginStep();
   if(!cur.steps.length){finishTask()}
 }
@@ -1392,7 +1401,7 @@ function refresh(){
     const n=c.dataset.c,sp=c.querySelector('span');
     let s,t;
     if(cur&&cur.name===n){s='busy';t='In progress \u00b7 stop'}
-    else if(queue.includes(n)){s='busy';t=(queue[0]===n?'Up next':'Queued')+' \u00b7 undo'}
+    else if(queue.includes(n)){s='busy';t=(queue[0]===n?'Up next':'Queued')+' \u00d7'}
     else if(needs[n]()){s='todo';t=TXT[n]()}
     else{s='done';t=n==='rest'?'Refreshed (tap for more tea)':n==='cook'?(st.meal!=='none'?'Dinner is served':'Fed'):'All done'}
     c.dataset.s=s;if(sp.textContent!==t)sp.textContent=t;
