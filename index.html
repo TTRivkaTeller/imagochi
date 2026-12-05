@@ -915,8 +915,8 @@ const queue=[];let cur=null,stepI=0,stepT=0,wp=[],idleT=0,speed=1,paused=false,a
 
 /* Stop what she is doing (and anything queued) and put things back so the chore can be started again later. */
 /* Stop the current task (and anything queued) and put things back so it can be started again later. */
-function abortTask(){
-  const name=cur&&cur.name;queue.length=0;
+function abortTask(keepQueue){
+  const name=cur&&cur.name;if(!keepQueue)queue.length=0;
   if(cur){
     if(name==='laundry'&&(st.carry==='basket'||st.carry==='wet'||st.washer!=='empty')){st.washer='empty';st.basket=true}
     if(st.carry==='plates')st.tablePlates=Math.min(5,st.carryN);
@@ -1391,15 +1391,21 @@ function refresh(){
   for(const c of chips){
     const n=c.dataset.c,sp=c.querySelector('span');
     let s,t;
-    if(cur&&cur.name===n){s='busy';t='In progress'}
-    else if(queue.includes(n)){s='busy';t='Queued'}
+    if(cur&&cur.name===n){s='busy';t='In progress \u00b7 stop'}
+    else if(queue.includes(n)){s='busy';t=(queue[0]===n?'Up next':'Queued')+' \u00b7 undo'}
     else if(needs[n]()){s='todo';t=TXT[n]()}
     else{s='done';t=n==='rest'?'Refreshed (tap for more tea)':n==='cook'?(st.meal!=='none'?'Dinner is served':'Fed'):'All done'}
     c.dataset.s=s;if(sp.textContent!==t)sp.textContent=t;
   }
 }
 setInterval(refresh,250);
-chips.forEach(c=>c.addEventListener('click',()=>enqueue(c.dataset.c)));
+/* Tap a queued job to take it off the list; tap the job in progress to stop just that one. */
+chips.forEach(c=>c.addEventListener('click',()=>{
+  const n=c.dataset.c,qi=queue.indexOf(n);
+  if(qi>=0){queue.splice(qi,1);say(LABEL[n]+' taken off the list.');snd('beep');refresh();return}
+  if(cur&&cur.name===n){abortTask(true);say('Okay, stopping '+LABEL[n].toLowerCase()+'.');idleT=queue.length?0:-8;snd('beep');refresh();return}
+  enqueue(n);
+}));
 const bind=(id,fn)=>document.getElementById(id).addEventListener('click',fn);
 bind('auto',e=>{auto=!auto;e.currentTarget.setAttribute('aria-pressed',auto);idleT=0});
 bind('speed',e=>{speed=speed===1?2:1;e.currentTarget.setAttribute('aria-pressed',speed===2)});
