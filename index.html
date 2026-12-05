@@ -933,15 +933,13 @@ function cancelTask(){
   say(name?'Okay, stopping '+LABEL[name].toLowerCase()+'.':'Queue cleared.');
   idleT=-8;snd('beep');refresh();
 }
-/* Going in or out: she finishes the job she is on, the rest of the queue is cleared, and the trip goes next. */
+/* Going in or out is instant: she drops what she is doing (things are put back), the queue is cleared, and she heads through the door. */
 function travel(){
   if(cur&&(cur.name==='goout'||cur.name==='goin'))return;
-  const t=scene==='in'?'goout':'goin',dropped=queue.filter(function(n){return n!==t}).length;
-  queue.length=0;
-  enqueue(t);
-  const where=t==='goout'?'out to the garden':'back inside';
-  if(cur)say((dropped?'Queue cleared. ':'')+'She will head '+where+' after '+LABEL[cur.name].toLowerCase()+'.');
-  else if(dropped)say('Queue cleared.');
+  const had=queue.length,was=abortTask();
+  idleT=0;
+  enqueue(scene==='in'?'goout':'goin');
+  if(was)say('Leaving '+LABEL[was].toLowerCase()+' for later.');else if(had)say('Queue cleared.');
   refresh();
 }
 /* Where she will be once the current job and everything queued has run. */
