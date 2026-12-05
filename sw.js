@@ -1,6 +1,6 @@
 /* Offline support. Pages always come from the network first, so updates show straight away;
    the saved copy is only used when there is no connection. */
-var V='imagochi-v5';
+var V='imagochi-v6';
 var CORE=['./','index.html','manifest.webmanifest','icon.svg','lady-logo.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(CORE)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
