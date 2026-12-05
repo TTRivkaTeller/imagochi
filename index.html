@@ -82,6 +82,10 @@ canvas{width:100%;aspect-ratio:4/3;display:block;image-rendering:pixelated;image
 #mess,#snd{flex:0 0 auto;padding:7px 16px}
 .ctl.go{background:var(--accent);color:var(--accent-ink)}
 .chores .ctl.go{flex:none;display:flex;align-items:center;justify-content:center;padding:6px 8px;line-height:1.15}
+.ctl.go{position:relative;overflow:visible}
+.alert{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:#ffd34d;color:#2b2150;border:2px solid #2b2150;box-shadow:0 2px 0 #2b2150;font:700 13px/1 var(--display);font-style:normal;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:alertbob 1.1s ease-in-out infinite}
+@keyframes alertbob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-4px) scale(1.14) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.alert{animation:none}}
 .ctl[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .chore:focus-visible,.ctl:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (max-width:420px){.device{padding:10px 10px 14px;gap:10px;border-radius:18px 18px 44px 18px}.bezel{padding:7px 9px 9px}}
@@ -120,7 +124,7 @@ img{max-width:100%}
     <button class="chore" data-c="sweep"><b>Sweep floor</b><span></span></button>
     <button class="chore" data-c="tidy"><b>Tidy toys</b><span></span></button>
     <button class="chore" data-c="kids"><b>Help kids</b><span></span></button>
-    <button class="ctl go" id="go">To the garden</button>
+    <button class="ctl go" id="go"><span id="goLbl">To the garden</span><i class="alert" id="goAlert" hidden aria-hidden="true">!</i></button>
   </div>
   <div class="chores" id="c-out" hidden>
     <button class="chore" data-c="feed"><b>Feed pets</b><span></span></button>
@@ -910,8 +914,8 @@ const DUR=.65;
 const queue=[];let cur=null,stepI=0,stepT=0,wp=[],idleT=0,speed=1,paused=false,auto=false;
 
 /* Stop what she is doing (and anything queued) and put things back so the chore can be started again later. */
-function cancelTask(){
-  if(!cur&&!queue.length)return;
+/* Stop the current task (and anything queued) and put things back so it can be started again later. */
+function abortTask(){
   const name=cur&&cur.name;queue.length=0;
   if(cur){
     if(name==='laundry'&&(st.carry==='basket'||st.carry==='wet'||st.washer!=='empty')){st.washer='empty';st.basket=true}
@@ -920,9 +924,22 @@ function cancelTask(){
     if(name==='rest')lady.v=CH.v+.16;
     st.carry=null;st.cooking=false;st.oven=false;st.sink=false;st.can=false;st.broom=false;st.fade=0;
     cur=null;wp=null;lady.pose='idle';lady.face='f';
-    say('Okay, stopping '+LABEL[name].toLowerCase()+'.');
-  }else say('Queue cleared.');
+  }
+  return name;
+}
+function cancelTask(){
+  if(!cur&&!queue.length)return;
+  const name=abortTask();
+  say(name?'Okay, stopping '+LABEL[name].toLowerCase()+'.':'Queue cleared.');
   idleT=-8;snd('beep');refresh();
+}
+/* Going through the door drops whatever she was doing on this side; it waits here for when she comes back. */
+function travel(){
+  if(cur&&(cur.name==='goout'||cur.name==='goin'))return;
+  const was=abortTask();
+  idleT=0;
+  enqueue(scene==='in'?'goout':'goin');
+  if(was)say('Leaving '+LABEL[was].toLowerCase()+' for later.');
 }
 function enqueue(name){
   if(cur&&cur.name===name||queue.includes(name))return;
@@ -1365,7 +1382,12 @@ function refresh(){
   const goHost=scene==='in'?cin:cout;if(goBtn.parentNode!==goHost)goHost.appendChild(goBtn);
   cin.hidden=scene!=='in';cout.hidden=scene!=='out';
   const gt=scene==='in'?'To the garden':'Back inside';
-  if(goBtn.textContent!==gt)goBtn.textContent=gt;
+  const goLbl=document.getElementById('goLbl'),goAlert=document.getElementById('goAlert');
+  if(goLbl.textContent!==gt)goLbl.textContent=gt;
+  const waiting=scene==='in'?['feed','water','garden'].some(k=>needs[k]()):['kids','dishes','cook','tidy','laundry','bed','sweep'].some(k=>needs[k]());
+  goAlert.hidden=!waiting;
+  const al=gt+(waiting?(scene==='in'?', jobs waiting in the garden':', jobs waiting inside'):'');
+  if(goBtn.getAttribute('aria-label')!==al)goBtn.setAttribute('aria-label',al);
   for(const c of chips){
     const n=c.dataset.c,sp=c.querySelector('span');
     let s,t;
@@ -1386,13 +1408,13 @@ bind('mess',()=>mess());
 bind('cancel',()=>cancelTask());
 bind('snd',e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';if(!soundOn(on))return;b.setAttribute('aria-pressed',on);b.textContent=on?'Sound on':'Sound off'});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.chore,.ctl,.stop');if(b&&b.id!=='snd')snd('click')});
-bind('go',()=>enqueue(scene==='in'?'goout':'goin'));
+bind('go',()=>travel());
 cv.addEventListener('click',e=>{
   if(cut){if(cut.t>1.5)cut.t=Math.max(cut.t,cut.dur-.6);return}
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
   if(scene==='in'){
     const kk=kids.find(k=>{if(k.state==='away'||k.state==='arrive')return false;const[kx,ky]=FL(k.u,k.v);return Math.abs(x-kx)<9&&y>ky-k.H-6&&y<ky+3});
-    if(x>212&&x<246&&y>50&&y<170)enqueue('goout');
+    if(x>212&&x<246&&y>50&&y<170)travel();
     else if(kk)enqueue('kids');
     else if(x>115&&x<147&&y>84&&y<120)enqueue('cook');
     else if(x>118&&x<176&&y>126&&y<162)enqueue('dishes');
@@ -1401,7 +1423,7 @@ cv.addEventListener('click',e=>{
     else if(x>8&&x<108&&y>112&&y<168&&x<FL(bedBox.u1,bedBox.v1)[0]+28&&y>FL(0,bedBox.v0)[1]-20)enqueue('bed');
     else enqueue('sweep');
   }else{
-    if(x<34&&y>80)enqueue('goin');
+    if(x<34&&y>80)travel();
     else if(x>96&&x<160&&y>96&&y<136)enqueue('feed');
     else if(x>180&&x<250&&y>128&&y<172)enqueue('rest');
     else if(y>96&&y<126&&x>44)enqueue('water');
